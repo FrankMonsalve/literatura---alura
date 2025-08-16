@@ -10,9 +10,10 @@ import java.util.Optional;
 
 @Repository
 public interface AutorRepository extends JpaRepository<Autor, Long> {
-    @Query("SELECT a FROM Autor a WHERE LOWER(a.nombre) LIKE LOWER(:nombre)")
+
+    @Query("SELECT a FROM Autor a WHERE LOWER(a.nombre) = LOWER(:nombre)")
     Optional<Autor> obtenerAutorPorNombre(String nombre);
 
-    @Query("SELECT a FROM Autor a WHERE :anio>=a.fechaNacimiento AND :anio<a.fechaFallecimiento")
+    @Query("SELECT a FROM Autor a WHERE :anio >= a.fechaNacimiento AND (a.fechaFallecimiento IS NULL OR :anio < a.fechaFallecimiento)")
     List<Autor> obtenerAutoresVivosEnAnio(int anio);
 }

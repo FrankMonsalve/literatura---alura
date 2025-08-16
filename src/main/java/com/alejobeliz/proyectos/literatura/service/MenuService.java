@@ -1,25 +1,21 @@
 package com.alejobeliz.proyectos.literatura.service;
 
 import com.alejobeliz.proyectos.literatura.api.PeticionAPI;
-import com.alejobeliz.proyectos.literatura.model.Autor;
-import com.alejobeliz.proyectos.literatura.model.Idioma;
-import com.alejobeliz.proyectos.literatura.model.Libro;
-import com.alejobeliz.proyectos.literatura.model.LibroRecord;
+import com.alejobeliz.proyectos.literatura.model.*;
 import com.alejobeliz.proyectos.literatura.util.JsonParser;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
 
 @Service
 public class MenuService {
-    private PeticionAPI peticionAPI;
-    private Scanner sc;
-    private LibroService libroService;
-    private AutorService autorService;
-    private JsonParser jsonParser;
 
-    @Autowired
+    private final PeticionAPI peticionAPI;
+    private final Scanner sc;
+    private final LibroService libroService;
+    private final AutorService autorService;
+    private final JsonParser jsonParser;
+
     public MenuService(LibroService libroService, AutorService autorService, JsonParser jsonParser) {
         this.peticionAPI = new PeticionAPI();
         this.sc = new Scanner(System.in);
@@ -36,35 +32,39 @@ public class MenuService {
             return;
         }
 
-        System.out.println("Escoja un libro para guardar[0-Cancelar]");
+        System.out.println("Escoja un libro para guardar [0-Cancelar]:");
         for (int i = 0; i < librosObtenidos.size(); i++) {
-            System.out.println((i + 1) + " - " + librosObtenidos.get(i).titulo() + " - " + librosObtenidos.get(i).idiomas().get(0) + " - " + librosObtenidos.get(i).autores().get(0).nombre());
+            System.out.println((i + 1) + " - " +
+                    librosObtenidos.get(i).titulo() + " - " +
+                    librosObtenidos.get(i).idiomas().get(0) + " - " +
+                    librosObtenidos.get(i).autores().get(0).nombre());
         }
 
         int opcion = sc.nextInt();
         sc.nextLine();
-        if (opcion == 0) {
-            return;
-        }
+        if (opcion == 0) return;
+
         if (opcion < 1 || opcion > librosObtenidos.size()) {
             System.out.println("Error: número erroneo");
             return;
         }
 
         LibroRecord libroRecord = librosObtenidos.get(opcion - 1);
-        Optional<Libro> libroTraidoDelRepo = libroService.obtenerLibroPorNombre(libroRecord.titulo());
-        Optional<Autor> autorTraidodelRepo = autorService.obtenerAutorPorNombre(libroRecord.autores().get(0).nombre());
+        Optional<Libro> libroExistente = libroService.obtenerLibroPorNombre(libroRecord.titulo());
+        Optional<Autor> autorExistente = autorService.obtenerAutorPorNombre(libroRecord.autores().get(0).nombre());
 
-        if (libroTraidoDelRepo.isPresent()) {
+        if (libroExistente.isPresent()) {
             System.out.println("Error: no se puede registrar dos veces el mismo libro");
             return;
         }
 
         Libro libro = new Libro(libroRecord);
 
-        if (!autorTraidodelRepo.isPresent()) {
+        if (autorExistente.isEmpty()) {
             Autor autorNuevo = libro.getAutor();
             autorService.guardarAutor(autorNuevo);
+        } else {
+            libro.setAutor(autorExistente.get());
         }
 
         libroService.guardarLibro(libro);
@@ -73,23 +73,16 @@ public class MenuService {
     public List<LibroRecord> obtenerLibrosApi() {
         System.out.print("Ingrese el título del libro [0-Cancelar]: ");
         String titulo = sc.nextLine();
-        if (titulo.equals("0")) {
-            return Collections.emptyList();
-        }
-        List<LibroRecord> librosObtenidos;
-        librosObtenidos = jsonParser.parsearLibros(peticionAPI.obtenerDatos(titulo));
-        return librosObtenidos;
+        if (titulo.equals("0")) return Collections.emptyList();
+        return jsonParser.parsearLibros(peticionAPI.obtenerDatos(titulo));
     }
 
-
     public void listarLibrosRegistrados() {
-        List<Libro> libros = libroService.obtenerTodosLosLibros();
-        libros.forEach(libro -> libro.imprimirInformacion());
+        libroService.obtenerTodosLosLibros().forEach(Libro::imprimirInformacion);
     }
 
     public void listarAutoresRegistrados() {
-        List<Autor> autores = autorService.obtenerTodosLosAutores();
-        autores.forEach(autor -> autor.imprimirInformacion());
+        autorService.obtenerTodosLosAutores().forEach(Autor::imprimirInformacion);
     }
 
     public void listarAutoresVivosEnAnio() {
@@ -97,23 +90,19 @@ public class MenuService {
             System.out.print("Ingrese año: ");
             int anio = sc.nextInt();
             sc.nextLine();
-            List<Autor> autores = autorService.obtenerAutoresVivosEnAnio(anio);
-            autores.forEach(autor -> autor.imprimirInformacion());
+            autorService.obtenerAutoresVivosEnAnio(anio).forEach(Autor::imprimirInformacion);
         } catch (InputMismatchException e) {
             System.out.println("Error: debe ingresar un número");
+            sc.nextLine();
         }
-
     }
 
     public void listarLibrosPorIdioma() {
         Idioma.listarIdiomas();
-        System.out.print("Ingrese el codigo del idioma [0-Cancelar]: ");
+        System.out.print("Ingrese el código del idioma [0-Cancelar]: ");
         String idiomaBuscado = sc.nextLine();
-        if (idiomaBuscado.equals("0")) {
-            return;
-        }
-        List<Libro> libros = libroService.obtenerLibrosPorIdioma(Idioma.stringToEnum(idiomaBuscado));
-        libros.forEach(libro -> libro.imprimirInformacion());
+        if (idiomaBuscado.equals("0")) return;
+        libroService.obtenerLibrosPorIdioma(Idioma.stringToEnum(idiomaBuscado))
+                .forEach(Libro::imprimirInformacion);
     }
-
 }
